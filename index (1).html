@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Coffee Compass">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Coffee Compass Málaga</title>
+<style>
+/* VOICE: a pocket instrument, calm and exact
+   IDEA: the orange badge alone on white, text beneath
+   PICTURE: Max's orange compass badge; its N turns to face the café
+   COLOUR/TYPE: espresso ground, crema ink, tomato-red arrow; system UI
+   LAYOUT: chips, arrow, distance, name, two score tiles, nearby list */
+:root{color-scheme:light;--bg:#ffffff;--panel:#f4f2ef;--line:#e6e2dd;--ink:#141414;--mute:#6b645e;--acc:#f06400;--ok:#1d8a3c}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:520px;margin:0 auto}
+h1{font-size:20px;font-weight:650;margin:4px 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:0 14px;height:40px;font:inherit;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.arrowwrap{width:min(78vw,340px);aspect-ratio:1;margin:14px auto 0}
+.arrowwrap svg{width:100%;height:100%;display:block}
+#arrow{transform-origin:100px 100px}
+.dist{text-align:center;font-size:clamp(36px,11vw,48px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;margin-top:2px}
+.walk{text-align:center;color:var(--mute);font-size:14px;margin-top:4px}
+.tname{text-align:center;font-size:22px;font-weight:650;line-height:1.15;margin-top:14px}
+.tmeta{text-align:center;color:var(--mute);font-size:14px;margin-top:3px}
+.open{color:var(--ok)}.closed{color:#c24e00}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.score{background:var(--panel);border-radius:16px;padding:12px 14px;text-align:center}
+.score b{display:block;font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}
+.score span{color:var(--mute);font-size:13px}
+.note{text-align:center;color:var(--ink);font-size:14.5px;margin:6px 0 14px;opacity:.9}
+.btn{display:block;width:100%;height:52px;border:0;border-radius:14px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:17px}
+.btn.ghost{background:var(--panel);color:var(--ink);height:44px;font-weight:600;font-size:15px;margin-top:8px}
+.status{color:var(--mute);font-size:13px;text-align:center;margin:10px 0 0;min-height:1.4em}
+h2{font-size:15px;color:var(--mute);font-weight:600;margin:22px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li button{all:unset;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;width:100%;padding:11px 4px;border-top:1px solid var(--line);cursor:pointer;box-sizing:border-box}
+li button:focus-visible,.chip:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+li .arr{width:24px;height:24px;color:var(--acc)}
+.arrowwrap{margin-top:22px}
+li .n{font-weight:600;font-size:15px}
+li .s{color:var(--mute);font-size:13px}
+li .d{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;text-align:right}
+li.sel button{background:var(--panel);border-radius:10px}
+.foot{color:var(--mute);font-size:12.5px;margin-top:18px}
+.here{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.here{animation:none}}
+</style>
+</head>
+<body>
+<h1>Five-star coffee compass · Málaga</h1>
+<div class="chips" role="group" aria-label="Filters">
+  <button class="chip" data-min="5" aria-pressed="true">5★ only</button>
+  <button class="chip" data-min="4.9" aria-pressed="false">4.9+</button>
+  <button class="chip" data-min="4.8" aria-pressed="false">4.8+</button>
+  <button class="chip" id="blackChip" aria-pressed="false">Black coffee 4.5+</button>
+  <button class="chip" id="openChip" aria-pressed="false">Open now</button>
+</div>
+
+<div class="arrowwrap" aria-hidden="true">
+<svg viewBox="0 0 200 200">
+  <g id="arrow">
+    <circle cx="100" cy="100" r="98" fill="#f06400"/>
+    <g stroke="#111" stroke-width="4.6" stroke-linecap="round"><line x1="100" y1="9" x2="100" y2="30" transform="rotate(0 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(11.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(22.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(33.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(45 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(56.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(67.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(78.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(90 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(101.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(112.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(123.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(135 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(146.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(157.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(168.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(180 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(191.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(202.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(213.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(225 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(236.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(247.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(258.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(270 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(281.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(292.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(303.75 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(315 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(326.25 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(337.5 100 100)"/><line x1="100" y1="9" x2="100" y2="30" transform="rotate(348.75 100 100)"/>
+      <line x1="100" y1="76" x2="100" y2="124"/><line x1="76" y1="100" x2="124" y2="100"/></g>
+    <g fill="#111" font-family="Helvetica,Arial,system-ui,sans-serif" font-size="30" text-anchor="middle">
+      <text x="100" y="64">N</text><text x="100" y="158">S</text><text x="148" y="111">E</text><text x="52" y="111">W</text></g>
+  </g>
+</svg>
+</div>
+<div class="dist" id="dist">—</div>
+<div class="walk" id="walk">tap start · the N points to the coffee</div>
+<div class="tname" id="tname">Finding the nearest cup…</div>
+<div class="tmeta" id="tmeta"></div>
+<div class="scores">
+  <div class="score"><b id="stars">–</b><span>Google stars</span></div>
+  <div class="score"><b id="black">–</b><span>Black coffee</span></div>
+</div>
+<p class="note" id="note"></p>
+<button class="btn" id="start">Start compass</button>
+<button class="btn ghost" id="auto" hidden>Back to nearest</button>
+<p class="status" id="status"></p>
+
+<h2>Nearby</h2>
+<ul id="list"></ul>
+<p class="foot" id="foot"></p>
+
+<script type="application/json" id="builtin">{"updated": "2026-12-01", "basis": "Black coffee score: Claude's read of what recent Google reviewers say about espresso, americano, filter/V60, batch brew and cold brew. Milk drinks and food ignored.", "shops": [{"name": "Sagrado Specialty Coffee", "addr": "C. Muro de Puerta Nueva 8", "stars": 5.0, "black": 4.5, "note": "Americano, batch brew and cold brew all praised", "lat": 36.7209177, "lng": -4.4248, "hours": ["8-18", "8-18", "8-18", "8-18", "8-18", "8-18", "8-18"]}, {"name": "Artisan Coffee Roaster", "addr": "Pl. de San Francisco 8", "stars": 5.0, "black": 5.0, "note": "Roastery bar: filter and espresso called world-class; runs tastings", "lat": 36.7242933, "lng": -4.4227287, "hours": ["9-14.5", "9-18", "9-18", "9-18", "9-18", "10-14", ""]}, {"name": "Delicotte Coffee Shop & Roaster", "addr": "C. Refino 26", "stars": 5.0, "black": 4.5, "note": "Roasts its own; fruity beans, cold brew singled out", "lat": 36.7263967, "lng": -4.4199206, "hours": ["9.5-14.5", "9.5-14.5", "9.5-14.5", "9.5-14.5", "9.5-14.5", "9.5-14.5", "9.5-14.5"]}, {"name": "Paraíso Málaga", "addr": "Paseo Marítimo el Pedregal 3", "stars": 5.0, "black": 3.5, "note": "Mainly a juice bar; few reviews mention black coffee", "lat": 36.7209444, "lng": -4.3781911, "hours": ["10-20", "10-20", "10-20", "10-20", "10-20", "10-20", "10-20"]}, {"name": "Delicotte Specialty Coffee & Tea", "addr": "C. Méndez Núñez 3", "stars": 4.9, "black": 4.5, "note": "Coffee-focused, own roast, espresso praised", "lat": 36.7221159, "lng": -4.4197964, "hours": ["9.5-20", "9.5-20", "9.5-20", "9.5-20", "9.5-20", "11-20", "11-20"]}, {"name": "Ganbaru Coffee", "addr": "Pl. Enrique García-Herrera 10", "stars": 4.9, "black": 5.0, "note": "Competition filter and iced V60; Ethiopian beans loved", "lat": 36.7196019, "lng": -4.4240022, "hours": ["8.5-19", "8.5-19", "8.5-19", "8.5-19", "8.5-19", "9-19", "9-19"]}, {"name": "Mia Coffee", "addr": "C. Vendeja 9", "stars": 4.9, "black": 4.0, "note": "Good americano; most praise is for milk drinks", "lat": 36.7164714, "lng": -4.4228525, "hours": ["9-16", "9-16", "9-13", "9-16", "9-16", "9-14", ""]}, {"name": "m de materia", "addr": "C. Conde de las Navas 1, El Palo", "stars": 4.9, "black": 4.0, "note": "'Brewed properly'; good decaf", "lat": 36.7225219, "lng": -4.3664211, "hours": ["8-16", "8-16", "8-16", "8-16", "8-16", "9-16", ""]}, {"name": "Nina Café de especialidad", "addr": "Pl. Murillo Carrera 3", "stars": 4.9, "black": 3.5, "note": "Orange espresso liked; coffee otherwise 'decent'", "lat": 36.7057582, "lng": -4.4353876, "hours": ["9-15.5", "9-15.5", "9-15.5", "9-14,17-22.5", "9-14,17-22.5", "9.5-18.5", "9.5-18.5"]}, {"name": "Pura Vida Café Bar", "addr": "C. Maestro Chapí", "stars": 4.9, "black": 3.0, "note": "Loved for food; little said about black coffee", "lat": 36.7071012, "lng": -4.4357682, "hours": ["8-16", "7.5-17", "8-17", "7.5-17", "7.5-17", "8-15.5", "8-15.5"]}, {"name": "Le Chat Specialty Coffee", "addr": "Calle Puerto 14", "stars": 4.9, "black": 3.5, "note": "Praise is mostly for flat whites and lattes", "lat": 36.7200704, "lng": -4.4082361, "hours": ["9-17", "", "9-17", "9-17", "9-17", "9-17", "9-15"]}, {"name": "Todos Santos Specialty Coffee", "addr": "Rincón de la Victoria", "stars": 4.9, "black": 4.0, "note": "Colombian espresso called excellent", "lat": 36.7152149, "lng": -4.2897508, "hours": ["10-15", "10-15", "10-15", "10-15", "10-15", "10-15", ""]}, {"name": "Next Level Specialty Coffee", "addr": "C. Panaderos 14", "stars": 4.8, "black": 4.0, "note": "Smooth, strong house blend, no bitter finish", "lat": 36.7177751, "lng": -4.4241464, "hours": ["7.5-15", "7.5-15", "7.5-15", "7.5-15", "7.5-16", "7.5-16", "7.5-15"]}, {"name": "Next Level 2", "addr": "C. San Juan 27", "stars": 4.8, "black": 4.0, "note": "Same house blend as Next Level 1", "lat": 36.7196622, "lng": -4.4233434, "hours": ["8-17", "8-17", "8-17", "8-17", "8-17", "8-17", "8-17"]}, {"name": "Bertani Café", "addr": "C. San Juan 40", "stars": 4.8, "black": 5.0, "note": "Award-winning roaster; 'outstanding espresso', Burundi black", "lat": 36.7195366, "lng": -4.4234472, "hours": ["8-17", "8-17", "8-17", "8-17", "8-17", "9-14", ""]}, {"name": "Kima Specialty Coffee", "addr": "C. Carretería 67", "stars": 4.8, "black": 4.5, "note": "Own roasts, careful brewing, special water", "lat": 36.7237868, "lng": -4.4229113, "hours": ["8.5-18.75", "8.5-18.75", "8.5-18.75", "8.5-18.75", "8.5-20", "9-20", ""]}, {"name": "Santa Roaster", "addr": "C. Tomás Heredia 3", "stars": 4.8, "black": 5.0, "note": "Iced V60 bean flights; hand brew 'fruity and winey'", "lat": 36.7169429, "lng": -4.4233677, "hours": ["9-18", "9-18", "9-18", "9-18", "9-18", "", ""]}, {"name": "Santa Catedral", "addr": "C. San Agustín 5", "stars": 4.8, "black": 4.5, "note": "Choice of beans for drip or espresso", "lat": 36.7211549, "lng": -4.4191166, "hours": ["9-15", "9-15", "9-15", "9-15", "9-15", "9-15", "9-15"]}, {"name": "Santa Camas", "addr": "C. Fernán González 6", "stars": 4.8, "black": 3.5, "note": "Brunch spot; coffee 'excellent' but few specifics", "lat": 36.720242, "lng": -4.4241635, "hours": ["9-20", "8.5-20", "8.5-20", "8.5-20", "8.5-20", "9-20", "9-18"]}, {"name": "La Hacienda Specialty Coffee", "addr": "C. Fernando Camino 6", "stars": 4.8, "black": 4.5, "note": "Six single origins, brew methods explained", "lat": 36.7200033, "lng": -4.4091979, "hours": ["8-14,16.5-19", "8-14,16.5-19", "8-14,16.5-19", "8-14,16.5-19", "8-14,16.5-19", "10-14", "10-14"]}]}</script>
+<script>
+{
+// Built-in copy of shops.json, used until a fresher file has been downloaded.
+let DATA={"updated":"2026-12-01","basis":"","shops":[]};
+const $=id=>document.getElementById(id), R=Math.PI/180;
+let SHOPS=[],me=null,acc=null,heading=null,minR=5,openOnly=false,blackOnly=false,locked=null,shown=0,shownN=0,lastBuzz=null;
+try{const s=JSON.parse(localStorage.getItem('cc')||'{}');if(s.minR)minR=s.minR;openOnly=!!s.openOnly;blackOnly=!!s.blackOnly}catch(e){}
+const save=()=>{try{localStorage.setItem('cc',JSON.stringify({minR,openOnly,blackOnly}))}catch(e){}};
+
+function load(d){DATA=d;SHOPS=d.shops.map(s=>({...s,h:s.hours.map(x=>x?x.split(',').map(r=>r.split('-').map(Number)):[])}));
+  $('foot').textContent=`Data updated ${new Date(d.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. Google stars as shown on Google Maps. ${d.basis} Works with no signal: GPS and the compass don't need data. Keep the phone flat and away from magnets.`;
+  render()}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dist(a,b,c,d){const x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
+function bearing(a,b,c,d){const y=Math.sin((d-b)*R)*Math.cos(c*R),x=Math.cos(a*R)*Math.sin(c*R)-Math.sin(a*R)*Math.cos(c*R)*Math.cos((d-b)*R);return(Math.atan2(y,x)/R+360)%360}
+const fmtD=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(m<10000?1:0)+' km';
+const fmtT=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return H+':'+String(M).padStart(2,'0')};
+function madridNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday),t:+p.hour+ +p.minute/60}}
+function status(s){const{d,t}=madridNow();const r=s.h[d].find(([o,c])=>t>=o&&t<c);if(r)return{open:true,txt:'Open until '+fmtT(r[1])};const nx=s.h[d].find(([o])=>o>t);return{open:false,txt:nx?'Closed · opens '+fmtT(nx[0]):'Closed now'}}
+
+const pool=()=>SHOPS.filter(s=>s.stars>=minR-1e-9&&(!blackOnly||s.black>=4.5)&&(!openOnly||status(s).open));
+function ranked(){const p=pool();return me?p.map(s=>({s,m:dist(me.lat,me.lng,s.lat,s.lng)})).sort((a,b)=>a.m-b.m):p.map(s=>({s,m:null}))}
+function target(){if(locked&&pool().includes(locked))return locked;locked=null;const r=ranked();return r.length?r[0].s:null}
+
+const mini=deg=>`<svg class="arr" viewBox="0 0 24 24" style="transform:rotate(${deg}deg)"><path d="M12 3 L18 19 L12 15 L6 19Z" fill="currentColor"/></svg>`;
+function render(){
+  if(!SHOPS.length)return;
+  const t=target(),list=ranked();
+  if(!t){$('tname').textContent=openOnly?'Nothing matching is open right now':'No cafés match these filters';$('tmeta').textContent='Try widening the filters.';
+    ['dist','walk','stars','black','note'].forEach(i=>$(i).textContent=i==='dist'?'—':'');$('list').innerHTML='';return}
+  const st=status(t);
+  $('tname').textContent=t.name;
+  $('tmeta').innerHTML=`${esc(t.addr)} · <span class="${st.open?'open':'closed'}">${st.txt}</span>`;
+  $('stars').textContent='★ '+t.stars.toFixed(1);
+  $('black').textContent='☕ '+t.black.toFixed(1);
+  $('note').textContent=t.note;
+  if(me){const m=dist(me.lat,me.lng,t.lat,t.lng);
+    $('dist').textContent=m<25?'You’re here':fmtD(m);$('dist').classList.toggle('here',m<25);
+    $('walk').textContent=m<25?'look around':`~${Math.max(1,Math.round(m/80))} min walk`;
+    if(m<25&&lastBuzz!==t){lastBuzz=t;try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+    $('status').textContent=`GPS ±${Math.round(acc)} m · `+(heading==null?'no compass yet — wave the phone in a figure-8':'compass on')}
+  $('auto').hidden=!locked;
+  $('list').innerHTML=list.slice(0,8).map(({s,m})=>{const b=me?bearing(me.lat,me.lng,s.lat,s.lng)-(heading??0):0,o=status(s).open;
+    return `<li class="${s===t?'sel':''}"><button data-i="${SHOPS.indexOf(s)}">${me?mini(b):'<span></span>'}<span><div class="n">${esc(s.name)}</div><div class="s">★ ${s.stars.toFixed(1)} · ☕ ${s.black.toFixed(1)} · <span class="${o?'open':'closed'}">${o?'open':'closed'}</span></div></span><span class="d">${m==null?'':fmtD(m)}</span></button></li>`}).join('');
+}
+
+function loop(){
+  const t=target();let want=0;
+  if(me&&t)want=bearing(me.lat,me.lng,t.lat,t.lng)-(heading??0);
+  shown+=(((want-shown)%360+540)%360-180)*0.18;
+  $('arrow').style.transform=`rotate(${shown}deg)`;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+const scrAngle=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+function onOrient(e){let h=null;
+  if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h!=null)heading=(h+scrAngle()+360)%360}
+setInterval(()=>{if(me)render()},1000);
+
+async function start(){
+  $('start').disabled=true;$('status').textContent='Getting your location…';
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')$('status').textContent='Compass blocked — arrow assumes your phone points north.'}}catch(e){}
+  addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOrient);
+  if(!navigator.geolocation){$('status').textContent='This browser has no location access.';return}
+  navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};acc=p.coords.accuracy;$('start').hidden=true;render()},
+    err=>{$('status').textContent=err.code===1?'Location permission denied — allow it in your browser settings.':'Waiting for GPS… step outside for a clearer sky.';$('start').disabled=false},
+    {enableHighAccuracy:true,maximumAge:3000,timeout:30000});
+}
+$('start').addEventListener('click',start);
+$('auto').addEventListener('click',()=>{locked=null;render()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;locked=SHOPS[+b.dataset.i];render();scrollTo({top:0,behavior:'smooth'})});
+document.querySelectorAll('.chip[data-min]').forEach(c=>c.addEventListener('click',()=>{minR=+c.dataset.min;save();sync();render()}));
+$('openChip').addEventListener('click',()=>{openOnly=!openOnly;save();sync();render()});
+$('blackChip').addEventListener('click',()=>{blackOnly=!blackOnly;save();sync();render()});
+function sync(){document.querySelectorAll('.chip[data-min]').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.min===minR)));$('openChip').setAttribute('aria-pressed',String(openOnly));$('blackChip').setAttribute('aria-pressed',String(blackOnly))}
+sync();
+
+// Data: built-in copy first, then the newest shops.json (network when online, saved copy when not).
+load(JSON.parse(document.getElementById('builtin').textContent));
+try{const c=JSON.parse(localStorage.getItem('cc-data')||'null');if(c&&c.updated>DATA.updated)load(c)}catch(e){}
+fetch('shops.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.updated>=DATA.updated){load(d);try{localStorage.setItem('cc-data',JSON.stringify(d))}catch(e){}}}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
